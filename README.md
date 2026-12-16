@@ -1,61 +1,61 @@
-# Détecteur de bruit connecté
+# Connected Noise Detector
 
-Prototype ESP32 qui surveille un niveau sonore relatif, signale les dépassements avec une LED et prépare les mesures pour une publication MQTT.
+An ESP32 prototype that monitors a relative sound level, signals sustained threshold crossings with an LED, and prepares readings for MQTT publishing.
 
-**[Lancer la démo interactive dans Wokwi](https://wokwi.com/projects/483427224655915009)**
+**[Open the interactive Wokwi demo](https://wokwi.com/projects/483427224655915009)**
 
-> La démo utilise une séquence de niveaux simulés et un potentiomètre. Elle ne reçoit pas de son réel et ne mesure pas des décibels acoustiques dBA.
+> The demo uses simulated levels and a potentiometer. It does not capture real audio or measure calibrated acoustic dBA.
 
-## Fonctionnement
+## How it works
 
-Au démarrage, le système calcule une référence à partir de dix valeurs RMS simulées. Il compare ensuite chaque niveau à cette référence. La machine à états applique une hystérésis pour éviter que la LED ne clignote autour du seuil :
+At startup, the program calculates a reference from ten simulated RMS readings. It then compares each level against that reference. Hysteresis prevents the LED from flickering around the alert threshold:
 
-- La LED rouge s’allume après **5 secondes consécutives à +12 dB ou plus**.
-- Elle s’éteint après **3 secondes consécutives à +8 dB ou moins**.
-- Une valeur située entre ces seuils remet le compteur en cours à zéro.
+- The red LED turns on after **5 consecutive seconds at +12 dB or above**.
+- It turns off after **3 consecutive seconds at +8 dB or below**.
+- A reading between those thresholds resets the current timer.
 
-En mode démo, le scénario se répète toutes les 14 secondes. L’alerte s’allume à la seconde 8 et s’éteint à la seconde 13. Déplacez l’interrupteur vers **MANUEL** pour régler le niveau avec le potentiomètre.
+The automatic demo repeats every 14 seconds. The alert turns on at second 8 and off at second 13. Move the switch to **MANUAL** to adjust the level with the potentiometer.
 
-Le niveau affiché correspond à la formule **ΔdB = 20 log₁₀(RMS / R₀)**. Il est relatif à la référence simulée, pas à une mesure calibrée en dBA.
+The displayed level uses **ΔdB = 20 log₁₀(RMS / R₀)**. It is relative to the simulated reference, not a calibrated dBA measurement.
 
-## Matériel et broches simulés
+## Simulated hardware and pins
 
-| Élément | Connexion ESP32 |
+| Component | ESP32 connection |
 | --- | --- |
-| LED rouge | GPIO 27, résistance 330 Ω en série |
-| Potentiomètre, signal | GPIO 34 |
-| Interrupteur de mode | GPIO 32, rappel interne au niveau haut |
-| OLED SSD1306, SDA | GPIO 21 |
-| OLED SSD1306, SCL | GPIO 22 |
-| OLED SSD1306 | I²C, adresse 0x3C, alimentation 3,3 V |
+| Red LED | GPIO 27, with a 330 Ω series resistor |
+| Potentiometer signal | GPIO 34 |
+| Mode switch | GPIO 32, internal pull-up enabled |
+| SSD1306 OLED SDA | GPIO 21 |
+| SSD1306 OLED SCL | GPIO 22 |
+| SSD1306 OLED | I²C address 0x3C, 3.3 V supply |
 
-Dans le montage physique envisagé, un microphone I²S SPH0645 fournit l’audio. Le sketch Wokwi remplace sa lecture par des données simulées. La démo ne teste pas le microphone.
+The planned physical setup uses an SPH0645 I²S microphone. The Wokwi sketch substitutes simulated data for microphone input, so the demo does not test the microphone.
 
-## Lancer la simulation
+## Run the simulation
 
-Ouvrez le lien Wokwi ci-dessus et cliquez sur **▶**. Le moniteur série est réglé à **115200 bauds**. Les dix premières secondes affichent la calibration, puis les mesures et les messages MQTT simulés.
+Open the Wokwi link above and click **▶**. The serial monitor runs at **115200 baud**. The first ten seconds show calibration, followed by the demo readings and MQTT message previews.
 
-Pour compiler le projet localement :
+To build locally:
 
-1. Installez [PlatformIO pour VS Code](https://platformio.org/install/ide?install=vscode).
-2. Clonez ce dépôt et ouvrez son dossier dans VS Code.
-3. Lancez `pio run` depuis le terminal PlatformIO.
-4. Ouvrez `diagram.json` dans l’extension Wokwi, puis démarrez le simulateur.
+1. Install [PlatformIO for VS Code](https://platformio.org/install/ide?install=vscode).
+2. Clone this repository and open its folder in VS Code.
+3. Run `pio run` from the PlatformIO terminal.
+4. Open `diagram.json` in the Wokwi extension and start the simulator.
 
-Les bibliothèques nécessaires sont listées dans `platformio.ini` et `libraries.txt`.
+Required libraries are listed in `platformio.ini` and `libraries.txt`.
 
-## Messages MQTT
+## MQTT messages
 
-Par défaut, MQTT est **désactivé**. La démo affiche les messages attendus dans le moniteur série, sans contacter de courtier externe.
+MQTT is **disabled by default**. The demo prints example messages to the serial monitor without connecting to a broker.
 
-- `salle01/bruit` : mesure périodique en QoS 0.
-- `salle01/alerte` : changements d’état en QoS 1.
+- `salle01/bruit`: periodic readings, QoS 0.
+- `salle01/alerte`: alert state changes, QoS 1.
 
-Pour une installation personnelle, activez MQTT dans le sketch et fournissez les paramètres du courtier via un fichier local `config_privee.h`. Gardez ce fichier, les certificats privés et les identifiants hors du dépôt. Le fichier `.gitignore` exclut déjà les chemins de secrets usuels et les artefacts de compilation.
+For a private setup, enable MQTT in the sketch and provide broker settings in a local `config_privee.h` file. Keep that file, private certificates, and credentials out of the repository. The `.gitignore` already excludes common secret files and build artifacts.
 
-## Fichiers
+## Files
 
-- `sketch.ino` : programme ESP32 et logique d’alerte.
-- `diagram.json` : composants Wokwi et câblage.
-- `platformio.ini` : cible et dépendances PlatformIO.
-- `libraries.txt` : bibliothèques pour Wokwi.
+- `sketch.ino`: ESP32 firmware and alert logic.
+- `diagram.json`: Wokwi parts and wiring.
+- `platformio.ini`: PlatformIO target and dependencies.
+- `libraries.txt`: Wokwi library list.
